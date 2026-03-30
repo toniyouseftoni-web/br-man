@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الفروع</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a; --surface: #111827; --surface2: #1a2235; --border: #1e2d45;
+    --accent: #0ea5e9; --accent2: #38bdf8; --green: #10b981; --red: #f43f5e;
+    --yellow: #f59e0b; --purple: #8b5cf6; --text: #e2e8f0; --muted: #64748b;
+    --card-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* LOGIN */
+  #loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 30% 50%,#0f2547 0%,var(--bg) 60%),radial-gradient(ellipse at 80% 20%,#0c1e3a 0%,transparent 50%); position:relative; }
+  #loginScreen::before { content:''; position:absolute; inset:0;
+    background-image:linear-gradient(rgba(14,165,233,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(14,165,233,0.03) 1px,transparent 1px);
+    background-size:40px 40px; pointer-events:none; }
+  .login-box { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:48px 40px;
+    width:420px; box-shadow:var(--card-shadow),0 0 60px rgba(14,165,233,0.08); position:relative; z-index:1; }
+  .login-logo { text-align:center; margin-bottom:36px; }
+  .login-logo .icon { width:64px; height:64px; background:linear-gradient(135deg,var(--accent),var(--purple)); border-radius:16px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:12px; box-shadow:0 8px 24px rgba(14,165,233,0.3); }
+  .login-logo h1 { font-size:22px; font-weight:700; }
+  .login-logo p { font-size:13px; color:var(--muted); margin-top:4px; }
+  .form-group { margin-bottom:20px; }
+  .form-group label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:.5px; }
+  .form-group select, .form-group input { width:100%; padding:12px 16px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; color:var(--text); font-family:'Cairo',sans-serif; font-size:15px; outline:none; transition:border-color .2s,box-shadow .2s; }
+  .form-group select option { background:var(--surface); }
+  .form-group input:focus, .form-group select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(14,165,233,.15); }
+  .login-btn { width:100%; padding:14px; background:linear-gradient(135deg,var(--accent),#0284c7); border:none; border-radius:10px;
+    color:#fff; font-family:'Cairo',sans-serif; font-size:16px; font-weight:700; cursor:pointer; transition:transform .15s,box-shadow .15s; margin-top:8px; }
+  .login-btn:hover { transform:translateY(-1px); box-shadow:0 8px 20px rgba(14,165,233,.3); }
+  .login-error { background:rgba(244,63,94,.12); border:1px solid rgba(244,63,94,.3); border-radius:8px; padding:10px 14px;
+    font-size:13px; color:var(--red); margin-bottom:16px; display:none; }
+
+  /* APP */
+  #app { display:none; min-height:100vh; }
+  .sidebar { width:240px; background:var(--surface); border-left:1px solid var(--border);
+    position:fixed; top:0; right:0; bottom:0; display:flex; flex-direction:column; z-index:100; transition:transform .3s; }
+  .sidebar-header { padding:20px; border-bottom:1px solid var(--border); }
+  .sidebar-logo { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .sidebar-logo .icon { width:36px; height:36px; background:linear-gradient(135deg,var(--accent),var(--purple));
+    border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .sidebar-logo span { font-size:15px; font-weight:700; }
+  .branch-badge { background:rgba(14,165,233,.1); border:1px solid rgba(14,165,233,.2); border-radius:6px;
+    padding:4px 10px; font-size:12px; color:var(--accent2); font-weight:600; }
+  .sidebar-nav { flex:1; padding:16px 12px; overflow-y:auto; }
+  .nav-section { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); padding:12px 8px 6px; font-weight:600; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; cursor:pointer;
+    transition:background .15s,color .15s; font-size:14px; color:var(--muted); margin-bottom:2px; }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:rgba(14,165,233,.12); color:var(--accent2); font-weight:600; }
+  .nav-icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-footer { padding:16px 12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+  .logout-btn { width:100%; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; cursor:pointer;
+    font-size:14px; color:var(--red); background:none; border:none; font-family:'Cairo',sans-serif; transition:background .15s; }
+  .logout-btn:hover { background:rgba(244,63,94,.08); }
+
+  /* LANG TOGGLE */
+  .lang-toggle { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px; cursor:pointer;
+    background:var(--surface2); border:1px solid var(--border); font-size:13px; color:var(--muted); transition:all .15s; width:100%; justify-content:center; }
+  .lang-toggle:hover { border-color:var(--accent); color:var(--text); }
+
+  /* LIVE INDICATOR */
+  .live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-left:6px;
+    animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  /* MAIN */
+  .main-content { margin-right:240px; padding:28px; min-height:100vh; }
+  .page { display:none; }
+  .page.active { display:block; }
+  .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .page-title { font-size:22px; font-weight:700; }
+  .page-title span { display:block; font-size:13px; color:var(--muted); font-weight:400; margin-top:2px; }
+  .date-badge { background:var(--surface); border:1px solid var(--border); border-radius:8px;
+    padding:8px 14px; font-size:13px; color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+
+  /* STATS */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:24px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; position:relative; overflow:hidden; transition:transform .2s,border-color .2s; }
+  .stat-card:hover { transform:translateY(-2px); border-color:var(--accent); }
+  .stat-card::before { content:''; position:absolute; top:0; right:0; width:60px; height:60px; border-radius:0 14px 0 60px; opacity:.08; }
+  .stat-card.blue::before{background:var(--accent)} .stat-card.green::before{background:var(--green)}
+  .stat-card.red::before{background:var(--red)} .stat-card.yellow::before{background:var(--yellow)} .stat-card.purple::before{background:var(--purple)}
+  .stat-icon { font-size:20px; margin-bottom:10px; }
+  .stat-value { font-size:26px; font-weight:700; font-family:'IBM Plex Mono',monospace; margin-bottom:3px; }
+  .stat-card.blue .stat-value{color:var(--accent2)} .stat-card.green .stat-value{color:var(--green)}
+  .stat-card.red .stat-value{color:var(--red)} .stat-card.yellow .stat-value{color:var(--yellow)} .stat-card.purple .stat-value{color:var(--purple)}
+  .stat-label { font-size:12px; color:var(--muted); }
+
+  /* CARD */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; }
+  .card-title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+
+  /* TABLE */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  thead tr { border-bottom:1px solid var(--border); }
+  th { padding:9px 12px; text-align:right; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); font-weight:600; }
+  td { padding:11px 12px; border-bottom:1px solid rgba(255,255,255,.04); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,.02); }
+
+  /* BADGE */
+  .badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+  .badge-green{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.2)}
+  .badge-red{background:rgba(244,63,94,.12);color:var(--red);border:1px solid rgba(244,63,94,.2)}
+  .badge-yellow{background:rgba(245,158,11,.12);color:var(--yellow);border:1px solid rgba(245,158,11,.2)}
+  .badge-blue{background:rgba(14,165,233,.12);color:var(--accent2);border:1px solid rgba(14,165,233,.2)}
+  .badge-purple{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.2)}
+
+  /* BUTTONS */
+  .btn { padding:9px 16px; border-radius:8px; border:none; cursor:pointer; font-family:'Cairo',sans-serif;
+    font-size:13px; font-weight:600; transition:all .15s; display:inline-flex; align-items:center; gap:6px; }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#0284c7);color:#fff}
+  .btn-primary:hover{box-shadow:0 4px 12px rgba(14,165,233,.3);transform:translateY(-1px)}
+  .btn-success{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.25)}
+  .btn-danger{background:rgba(244,63,94,.12);color:var(--red);border:1px solid rgba(244,63,94,.2)}
+  .btn-ghost{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+  .btn-export{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.25)}
+  .btn:hover{filter:brightness(1.1)}
+
+  /* FORM */
+  .inline-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
+  .input-group { display:flex; flex-direction:column; gap:4px; flex:1; min-width:110px; }
+  .input-group label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .input-group input, .input-group select { padding:9px 12px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; color:var(--text); font-family:'Cairo',sans-serif; font-size:14px; outline:none; }
+  .input-group input:focus, .input-group select:focus { border-color:var(--accent); }
+  .input-group select option { background:var(--surface); }
+
+  /* PROGRESS */
+  .progress-bar { height:6px; background:var(--surface2); border-radius:10px; overflow:hidden; margin-top:5px; }
+  .progress-fill { height:100%; border-radius:10px; transition:width .5s; }
+
+  /* CLOCK */
+  .clock-display { text-align:center; padding:24px; background:var(--surface2); border-radius:12px; margin-bottom:16px; }
+  .clock-time { font-size:48px; font-family:'IBM Plex Mono',monospace; font-weight:600; color:var(--accent2); letter-spacing:2px; margin-bottom:4px; }
+  .clock-date { font-size:13px; color:var(--muted); }
+  .attendance-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .attend-btn { padding:16px; border-radius:12px; border:none; cursor:pointer; font-family:'Cairo',sans-serif;
+    font-size:14px; font-weight:700; transition:all .2s; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .attend-btn .btn-icon { font-size:22px; }
+  .attend-btn.checkin { background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.05)); border:1px solid rgba(16,185,129,.3); color:var(--green); }
+  .attend-btn.checkout { background:linear-gradient(135deg,rgba(244,63,94,.12),rgba(244,63,94,.04)); border:1px solid rgba(244,63,94,.25); color:var(--red); }
+  .attend-btn:hover { transform:translateY(-2px); filter:brightness(1.15); }
+
+  /* LIVE MONITOR */
+  .live-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-bottom:20px; }
+  .branch-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px;
+    cursor:pointer; transition:all .2s; position:relative; overflow:hidden; }
+  .branch-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .branch-card .bc-name { font-size:13px; font-weight:700; margin-bottom:8px; }
+  .branch-card .bc-stats { display:flex; gap:10px; font-size:12px; }
+  .branch-card .bc-stat { flex:1; text-align:center; }
+  .branch-card .bc-stat .v { font-size:18px; font-weight:700; font-family:'IBM Plex Mono',monospace; }
+  .branch-card .bc-stat .l { color:var(--muted); font-size:11px; }
+  .branch-card .bc-pulse { position:absolute; top:10px; left:10px; width:8px; height:8px;
+    border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+
+  /* UPLOAD ZONE */
+  .upload-zone { border:2px dashed var(--border); border-radius:12px; padding:32px; text-align:center;
+    cursor:pointer; transition:all .2s; background:var(--surface2); }
+  .upload-zone:hover, .upload-zone.dragover { border-color:var(--accent); background:rgba(14,165,233,.05); }
+  .upload-zone .uz-icon { font-size:40px; margin-bottom:12px; }
+  .upload-zone p { color:var(--muted); font-size:14px; }
+  .upload-zone strong { color:var(--accent2); }
+
+  /* EXPORT PANEL */
+  .export-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+  .export-card { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:16px;
+    cursor:pointer; transition:all .2s; text-align:center; }
+  .export-card:hover { border-color:var(--purple); transform:translateY(-2px); }
+  .export-card .ec-icon { font-size:28px; margin-bottom:8px; }
+  .export-card .ec-title { font-size:14px; font-weight:700; margin-bottom:4px; }
+  .export-card .ec-desc { font-size:12px; color:var(--muted); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:20px; right:260px; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:12px 20px; font-size:14px; font-weight:600; box-shadow:var(--card-shadow);
+    transform:translateY(80px); opacity:0; transition:all .3s; z-index:999; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.success { border-color:rgba(16,185,129,.4); color:var(--green); }
+  .toast.error { border-color:rgba(244,63,94,.4); color:var(--red); }
+
+  /* OVERLAY */
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:99; }
+  .overlay.open { display:block; }
+
+  /* SUMMARY */
+  .summary-item { flex:1; min-width:100px; background:var(--surface2); border-radius:10px; padding:12px; text-align:center; }
+  .summary-item .val { font-size:20px; font-weight:700; font-family:'IBM Plex Mono',monospace; }
+  .summary-item .lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px} ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+  /* MENU TOGGLE */
+  .menu-toggle { display:none; position:fixed; bottom:20px; left:20px; width:48px; height:48px;
+    background:var(--accent); border-radius:50%; border:none; cursor:pointer; font-size:20px;
+    z-index:200; color:#fff; box-shadow:0 4px 16px rgba(14,165,233,.4); }
+
+  @media(max-width:768px){
+    .sidebar{transform:translateX(100%)} .sidebar.open{transform:translateX(0)}
+    .main-content{margin-right:0;padding:14px} .menu-toggle{display:flex;align-items:center;justify-content:center}
+    .stats-grid{grid-template-columns:1fr 1fr}
+  }
+
+  /* LTR mode */
+  html[dir="ltr"] body { font-family: 'IBM Plex Mono', 'Cairo', sans-serif; }
+  html[dir="ltr"] .sidebar { right:auto; left:0; border-left:none; border-right:1px solid var(--border); }
+  html[dir="ltr"] .main-content { margin-right:0; margin-left:240px; }
+  html[dir="ltr"] th { text-align:left; }
+  html[dir="ltr"] .toast { right:auto; left:260px; }
+  @media(max-width:768px){ html[dir="ltr"] .main-content { margin-left:0; } }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="icon">🏢</div>
+      <h1 id="loginTitle">نظام إدارة الفروع</h1>
+      <p id="loginSub">تسجيل الدخول للمتابعة</p>
+    </div>
+    <div class="login-error" id="loginError"></div>
+    <div class="form-group">
+      <label id="lblBranch">الفرع</label>
+      <select id="branchSelect" autocomplete="off">
+        <option value="" id="optSelectBranch">— اختر الفرع —</option>
+        <option value="admin">👑 المدير العام</option>
+        <option value="branch1">فرع القاهرة - المعادي</option>
+        <option value="branch2">فرع القاهرة - مدينة نصر</option>
+        <option value="branch3">فرع القاهرة - التجمع</option>
+        <option value="branch4">فرع الجيزة - الهرم</option>
+        <option value="branch5">فرع الجيزة - 6 أكتوبر</option>
+        <option value="branch6">فرع الجيزة - الدقي</option>
+        <option value="branch7">فرع الإسكندرية - سيدي جابر</option>
+        <option value="branch8">فرع الإسكندرية - المنتزه</option>
+        <option value="branch9">فرع الإسكندرية - العجمي</option>
+        <option value="branch10">فرع المنصورة</option>
+        <option value="branch11">فرع طنطا</option>
+        <option value="branch12">فرع الزقازيق</option>
+        <option value="branch13">فرع دمياط</option>
+        <option value="branch14">فرع بورسعيد</option>
+        <option value="branch15">فرع السويس</option>
+        <option value="branch16">فرع أسيوط</option>
+        <option value="branch17">فرع سوهاج</option>
+        <option value="branch18">فرع الأقصر</option>
+        <option value="branch19">فرع أسوان</option>
+        <option value="branch20">فرع شرم الشيخ</option>
+        <option value="branch21">فرع الغردقة</option>
+        <option value="branch22">فرع الفيوم</option>
+        <option value="branch23">فرع بني سويف</option>
+        <option value="branch24">فرع المنيا</option>
+        <option value="branch25">فرع قنا</option>
+        <option value="branch26">فرع دمنهور</option>
+        <option value="branch27">فرع طنطا الجديد</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label id="lblPass">كلمة المرور</label>
+      <input type="password" id="passwordInput" placeholder="••••••••"
+        autocomplete="new-password" autocorrect="off" autocapitalize="off"
+        spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true">
+    </div>
+    <button class="login-btn" onclick="doLogin()" id="loginBtn">🔐 تسجيل الدخول</button>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="lang-toggle" onclick="toggleLang()" style="display:inline-flex;width:auto;padding:8px 20px;">🌐 English / عربي</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="icon">🏢</div>
+        <span id="sidebarTitle">نظام الفروع</span>
+      </div>
+      <div class="branch-badge" id="currentBranchBadge">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section" data-i="nav_dash">لوحة التحكم</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">📊</span> <span data-i="nav_home">الرئيسية</span>
+      </div>
+      <div class="nav-item admin-only" onclick="showPage('livemonitor')" id="nav-livemonitor" style="display:none">
+        <span class="nav-icon">🔴</span> <span data-i="nav_live">المراقبة اللحظية</span><span class="live-dot"></span>
+      </div>
+      <div class="nav-section" data-i="nav_emp">الموظفون</div>
+      <div class="nav-item" onclick="showPage('attendance')" id="nav-attendance">
+        <span class="nav-icon">📅</span> <span data-i="nav_attend">الحضور والانصراف</span>
+      </div>
+      <div class="nav-section" data-i="nav_ops">العمليات</div>
+      <div class="nav-item" onclick="showPage('inventory')" id="nav-inventory">
+        <span class="nav-icon">📦</span> <span data-i="nav_inv">المخزون</span>
+      </div>
+      <div class="nav-item" onclick="showPage('sales')" id="nav-sales">
+        <span class="nav-icon">💰</span> <span data-i="nav_sales">المبيعات</span>
+      </div>
+      <div class="nav-item" onclick="showPage('salesdb')" id="nav-salesdb">
+        <span class="nav-icon">📈</span> <span data-i="nav_analytics">تحليل المبيعات</span>
+      </div>
+      <div class="nav-section" data-i="nav_tools">الأدوات</div>
+      <div class="nav-item" onclick="showPage('import')" id="nav-import">
+        <span class="nav-icon">📤</span> <span data-i="nav_import">رفع بيانات Excel</span>
+      </div>
+      <div class="nav-item" onclick="showPage('reports')" id="nav-reports">
+        <span class="nav-icon">📋</span> <span data-i="nav_reports">التقارير</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="lang-toggle" onclick="toggleLang()">🌐 <span data-i="lang_btn">English</span></button>
+      <button class="logout-btn" onclick="doLogout()"><span>🚪</span> <span data-i="logout">تسجيل الخروج</span></button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_dash">الرئيسية</span><span id="dashboardSubtitle"></span></div>
+        <div class="date-badge" id="dateDisplay">—</div>
+      </div>
+      <div class="stats-grid" id="dashboardStats"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-title">📅 <span data-i="recent_att">آخر سجلات الحضور</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th data-i="th_name">الاسم</th><th data-i="th_in">الحضور</th><th data-i="th_out">الانصراف</th><th data-i="th_status">الحالة</th></tr></thead>
+            <tbody id="recentAttendance"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">💰 <span data-i="recent_sales">آخر المبيعات</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th data-i="th_prod">المنتج</th><th data-i="th_qty">الكمية</th><th data-i="th_total">الإجمالي</th><th data-i="th_date">التاريخ</th></tr></thead>
+            <tbody id="recentSales"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE MONITOR (Admin only) -->
+    <div class="page" id="page-livemonitor">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_live">المراقبة اللحظية</span><span><span class="live-dot"></span> <span data-i="live_sub">تحديث تلقائي كل 30 ثانية</span></span></div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <select id="liveFilter" onchange="renderLiveMonitor()" style="padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;">
+            <option value="all" data-i="lf_all">كل الفروع</option>
+            <option value="sales" data-i="lf_sales">الأعلى مبيعاً</option>
+            <option value="low" data-i="lf_low">مخزون منخفض</option>
+          </select>
+          <div class="date-badge" id="liveLastUpdate">—</div>
+        </div>
+      </div>
+      <div class="stats-grid" id="liveKPI"></div>
+      <div class="card">
+        <div class="card-title">🏪 <span data-i="all_branches">جميع الفروع — لحظي</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:400;" id="liveBranchCount"></span>
+        </div>
+        <div class="live-grid" id="liveBranchCards"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-title">🏆 <span data-i="top_branches">أفضل الفروع مبيعاً اليوم</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th data-i="th_branch">الفرع</th><th data-i="th_rev">الإيرادات</th><th data-i="th_invoices">الفواتير</th><th data-i="th_attend">الحضور</th></tr></thead>
+            <tbody id="liveTopBranches"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ <span data-i="alerts_title">تنبيهات المخزون</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th data-i="th_branch">الفرع</th><th data-i="th_prod">المنتج</th><th data-i="th_qty">الكمية</th><th data-i="th_status">الحالة</th></tr></thead>
+            <tbody id="liveAlerts"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div class="page" id="page-attendance">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_attend">الحضور والانصراف</span><span data-i="att_sub">سجل يومي للموظفين</span></div>
+        <button class="btn btn-primary" onclick="addEmployee()">+ <span data-i="add_emp">إضافة موظف</span></button>
+      </div>
+      <div style="display:grid;grid-template-columns:280px 1fr;gap:18px;">
+        <div>
+          <div class="clock-display">
+            <div class="clock-time" id="liveClock">00:00:00</div>
+            <div class="clock-date" id="liveDate">—</div>
+          </div>
+          <div class="attendance-actions">
+            <button class="attend-btn checkin" onclick="markAttend('in')">
+              <span class="btn-icon">✅</span><span data-i="checkin">تسجيل حضور</span>
+            </button>
+            <button class="attend-btn checkout" onclick="markAttend('out')">
+              <span class="btn-icon">🚪</span><span data-i="checkout">تسجيل انصراف</span>
+            </button>
+          </div>
+          <div class="card">
+            <div class="card-title" data-i="sel_emp">اختيار الموظف</div>
+            <select id="employeeSelect" style="width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;outline:none;"></select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span data-i="att_today">سجل الحضور اليوم</span>
+            <div style="display:flex;gap:8px;">
+              <div class="summary-item" style="min-width:65px;padding:8px;">
+                <div class="val" id="presentCount" style="font-size:18px;color:var(--green)">0</div>
+                <div class="lbl" data-i="present">حاضر</div>
+              </div>
+              <div class="summary-item" style="min-width:65px;padding:8px;">
+                <div class="val" id="absentCount" style="font-size:18px;color:var(--red)">0</div>
+                <div class="lbl" data-i="absent">غائب</div>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th data-i="th_emp">الموظف</th><th data-i="th_in">الحضور</th><th data-i="th_out">الانصراف</th><th data-i="th_status">الحالة</th><th data-i="th_action">إجراء</th></tr></thead>
+            <tbody id="attendanceTable"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="page" id="page-inventory">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_inv">المخزون</span><span data-i="inv_sub">إدارة وتتبع المنتجات</span></div>
+        <button class="btn btn-primary" onclick="showAddProduct()">+ <span data-i="add_prod">إضافة صنف</span></button>
+      </div>
+      <div id="addProductForm" style="display:none;" class="card">
+        <div class="card-title" data-i="add_edit_prod">إضافة / تعديل صنف</div>
+        <div class="inline-form">
+          <div class="input-group" style="min-width:150px;"><label data-i="prod_name">اسم الصنف</label><input type="text" id="prodName" autocomplete="off" data-lpignore="true"></div>
+          <div class="input-group" style="min-width:75px;"><label data-i="prod_qty">الكمية</label><input type="number" id="prodQty" min="0"></div>
+          <div class="input-group" style="min-width:85px;"><label data-i="prod_cost">س. الشراء</label><input type="number" id="prodCost" min="0"></div>
+          <div class="input-group" style="min-width:85px;"><label data-i="prod_price">س. البيع</label><input type="number" id="prodPrice" min="0"></div>
+          <div class="input-group" style="min-width:75px;"><label data-i="prod_min">حد التنبيه</label><input type="number" id="prodMin" min="0"></div>
+          <div class="input-group" style="min-width:95px;"><label data-i="prod_cat">الفئة</label>
+            <select id="prodCategory"><option>غذاء</option><option>مشروبات</option><option>إلكترونيات</option><option>ملابس</option><option>أدوات</option><option>أخرى</option></select>
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <button class="btn btn-primary" onclick="saveProduct()">💾 <span data-i="save">حفظ</span></button>
+            <button class="btn btn-ghost" onclick="document.getElementById('addProductForm').style.display='none'" data-i="cancel">إلغاء</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i="inv_list">قائمة المخزون</span>
+          <input type="text" id="searchProduct" oninput="filterProducts()"
+            style="padding:7px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;width:150px;" placeholder="🔍">
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th data-i="th_prod">الصنف</th><th data-i="th_cat">الفئة</th><th data-i="th_qty">الكمية</th><th data-i="th_cost">س.الشراء</th><th data-i="th_price">س.البيع</th><th data-i="th_status">الحالة</th><th data-i="th_action">إجراءات</th></tr></thead>
+          <tbody id="inventoryTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div class="page" id="page-sales">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_sales">المبيعات</span><span data-i="sales_sub">تسجيل ومتابعة المبيعات</span></div>
+        <button class="btn btn-primary" onclick="showAddSale()">+ <span data-i="add_sale">تسجيل بيعة</span></button>
+      </div>
+      <div id="addSaleForm" style="display:none;" class="card">
+        <div class="card-title" data-i="new_sale">تسجيل بيعة جديدة</div>
+        <div class="inline-form">
+          <div class="input-group" style="min-width:150px;"><label data-i="th_prod">المنتج</label>
+            <select id="saleProduct"><option value="">— <span data-i="sel_prod">اختر المنتج</span> —</option></select></div>
+          <div class="input-group" style="min-width:75px;"><label data-i="th_qty">الكمية</label><input type="number" id="saleQty" min="1" value="1"></div>
+          <div class="input-group" style="min-width:95px;"><label data-i="pay_method">طريقة الدفع</label>
+            <select id="payMethod"><option>كاش</option><option>بطاقة</option><option>تحويل</option><option>إنستاباي</option></select></div>
+          <div class="input-group" style="min-width:150px;"><label data-i="note">ملاحظة</label><input type="text" id="saleNote" autocomplete="off" data-lpignore="true"></div>
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <button class="btn btn-primary" onclick="saveSale()">💾 <span data-i="register">تسجيل</span></button>
+            <button class="btn btn-ghost" onclick="document.getElementById('addSaleForm').style.display='none'" data-i="cancel">إلغاء</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid" id="salesStats"></div>
+      <div class="card">
+        <div class="card-title"><span data-i="sales_log">سجل المبيعات</span>
+          <select id="salesFilter" onchange="renderSales()" style="padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;">
+            <option value="today" data-i="today">اليوم</option><option value="all" data-i="all">الكل</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th data-i="th_date">التاريخ</th><th data-i="th_prod">المنتج</th><th data-i="th_qty">الكمية</th><th data-i="th_unit">سعر الوحدة</th><th data-i="th_total">الإجمالي</th><th data-i="pay_method">الدفع</th><th data-i="note">ملاحظة</th></tr></thead>
+          <tbody id="salesTable"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SALES DASHBOARD -->
+    <div class="page" id="page-salesdb">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_analytics">تحليل المبيعات</span><span id="salesdbSubtitle"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="sdbRange" onchange="renderSalesDB()" style="padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;">
+            <option value="today" data-i="today">اليوم</option>
+            <option value="week" data-i="week">آخر 7 أيام</option>
+            <option value="month" selected data-i="month">آخر 30 يوم</option>
+            <option value="all" data-i="all">الكل</option>
+          </select>
+          <select id="sdbProduct" onchange="renderSalesDB()" style="padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;"><option value="all">كل المنتجات</option></select>
+          <select id="sdbPay" onchange="renderSalesDB()" style="padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;">
+            <option value="all">كل طرق الدفع</option><option value="كاش">كاش</option><option value="بطاقة">بطاقة</option><option value="تحويل">تحويل</option><option value="إنستاباي">إنستاباي</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats-grid" id="sdbKPI"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+        <div class="card"><div class="card-title">📅 <span data-i="daily_rev">المبيعات اليومية</span></div><canvas id="chartDaily" height="200"></canvas></div>
+        <div class="card"><div class="card-title">🥧 <span data-i="pay_dist">توزيع طرق الدفع</span></div><canvas id="chartPay" height="200"></canvas></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+        <div class="card"><div class="card-title">🏆 <span data-i="top_qty">أكثر المنتجات مبيعاً</span></div><canvas id="chartTopQty" height="200"></canvas></div>
+        <div class="card"><div class="card-title">💰 <span data-i="top_rev">أعلى إيراداً</span></div><canvas id="chartTopRev" height="200"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span data-i="breakdown">تفصيلة المنتجات</span><span style="font-size:12px;color:var(--muted);font-weight:400;" id="sdbPeriodLabel"></span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th data-i="th_prod">المنتج</th><th data-i="th_invoices">الفواتير</th><th data-i="th_qty">الكمية</th><th data-i="th_rev">الإيرادات</th><th data-i="avg_inv">متوسط الفاتورة</th><th>%</th></tr></thead>
+          <tbody id="sdbBreakdown"></tbody>
+        </table></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <div class="card"><div class="card-title">⏰ <span data-i="hourly">التوزيع بالساعة</span></div><canvas id="chartHour" height="200"></canvas></div>
+        <div class="card"><div class="card-title">📆 <span data-i="weekday">المبيعات بالأيام</span></div><canvas id="chartWeekday" height="200"></canvas></div>
+      </div>
+    </div>
+
+    <!-- IMPORT -->
+    <div class="page" id="page-import">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_import">رفع بيانات Excel</span><span data-i="import_sub">استيراد مبيعات أو مخزون من ملف Excel</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+        <div class="card">
+          <div class="card-title">📥 <span data-i="import_type">نوع الاستيراد</span></div>
+          <div style="display:flex;gap:10px;margin-bottom:16px;">
+            <button class="btn btn-primary" id="importTypeSales" onclick="setImportType('sales')" style="flex:1;">💰 <span data-i="sales_data">بيانات مبيعات</span></button>
+            <button class="btn btn-ghost" id="importTypeInv" onclick="setImportType('inv')" style="flex:1;">📦 <span data-i="inv_data">بيانات مخزون</span></button>
+          </div>
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('excelInput').click()"
+            ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')"
+            ondrop="handleDrop(event)">
+            <div class="uz-icon">📊</div>
+            <p><strong data-i="click_upload">اضغط هنا أو اسحب الملف</strong></p>
+            <p style="margin-top:6px;font-size:12px;" data-i="excel_hint">ملفات Excel (.xlsx, .xls, .csv) مقبولة</p>
+          </div>
+          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileUpload(this)">
+        </div>
+        <div class="card">
+          <div class="card-title">📋 <span data-i="expected_cols">الأعمدة المطلوبة</span></div>
+          <div id="colGuide">
+            <p style="font-size:13px;color:var(--muted);margin-bottom:12px;" data-i="sales_cols_hint">لبيانات المبيعات، يجب أن يحتوي الملف على:</p>
+            <table style="font-size:13px;">
+              <thead><tr><th data-i="col_name">اسم العمود</th><th data-i="col_ex">مثال</th><th data-i="col_req">مطلوب</th></tr></thead>
+              <tbody>
+                <tr><td><code style="color:var(--accent2)">product</code></td><td>منتج أ</td><td><span class="badge badge-red">✓</span></td></tr>
+                <tr><td><code style="color:var(--accent2)">qty</code></td><td>3</td><td><span class="badge badge-red">✓</span></td></tr>
+                <tr><td><code style="color:var(--accent2)">unitPrice</code></td><td>50</td><td><span class="badge badge-red">✓</span></td></tr>
+                <tr><td><code style="color:var(--accent2)">pay</code></td><td>كاش / بطاقة</td><td><span class="badge badge-yellow">اختياري</span></td></tr>
+                <tr><td><code style="color:var(--accent2)">note</code></td><td>ملاحظة</td><td><span class="badge badge-yellow">اختياري</span></td></tr>
+                <tr><td><code style="color:var(--accent2)">date</code></td><td>2024/01/15</td><td><span class="badge badge-yellow">اختياري</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="importPreview" style="display:none;">
+        <div class="card-title">👁️ <span data-i="preview">معاينة البيانات</span>
+          <div style="display:flex;gap:8px;">
+            <span id="importRowCount" style="font-size:13px;color:var(--muted);font-weight:400;"></span>
+            <button class="btn btn-primary" onclick="confirmImport()">✅ <span data-i="confirm_import">تأكيد الاستيراد</span></button>
+            <button class="btn btn-ghost" onclick="document.getElementById('importPreview').style.display='none'" data-i="cancel">إلغاء</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead id="importPreviewHead"></thead>
+          <tbody id="importPreviewBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div class="page-title"><span data-i="pg_reports">التقارير</span><span data-i="reports_sub">تحميل وتصدير البيانات</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+        <div class="card">
+          <div class="card-title">🎯 <span data-i="report_settings">إعدادات التقرير</span></div>
+          <div class="inline-form" style="flex-direction:column;gap:12px;">
+            <div class="input-group"><label data-i="report_type">نوع التقرير</label>
+              <select id="reportType" onchange="updateReportPreview()">
+                <option value="sales" data-i="r_sales">تقرير المبيعات</option>
+                <option value="attendance" data-i="r_attend">تقرير الحضور</option>
+                <option value="inventory" data-i="r_inv">تقرير المخزون</option>
+                <option value="summary" data-i="r_summary">ملخص شامل</option>
+              </select>
+            </div>
+            <div class="input-group"><label data-i="report_period">الفترة</label>
+              <select id="reportPeriod" onchange="updateReportPreview()">
+                <option value="today" data-i="today">اليوم</option>
+                <option value="week" data-i="week">هذا الأسبوع</option>
+                <option value="month" selected data-i="this_month">هذا الشهر</option>
+                <option value="all" data-i="all">الكل</option>
+              </select>
+            </div>
+            <div class="input-group"><label data-i="report_format">صيغة التحميل</label>
+              <select id="reportFormat">
+                <option value="csv">CSV (Excel)</option>
+                <option value="html">HTML (طباعة)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="downloadReport()" style="width:100%;">⬇️ <span data-i="download">تحميل التقرير</span></button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 <span data-i="report_preview">معاينة</span></div>
+          <div id="reportPreview" style="font-size:13px;color:var(--muted);"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ <span data-i="quick_reports">تقارير سريعة</span></div>
+        <div class="export-grid" id="quickReports"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ========== TRANSLATIONS ==========
+const LANG = {
+  ar: {
+    loginTitle:'نظام إدارة الفروع', loginSub:'تسجيل الدخول للمتابعة', lblBranch:'الفرع', lblPass:'كلمة المرور',
+    loginBtn:'🔐 تسجيل الدخول', loginErr:'❌ اسم الفرع أو كلمة المرور غير صحيحة', loginFill:'❌ يرجى اختيار الفرع وإدخال كلمة المرور',
+    sidebarTitle:'نظام الفروع', lang_btn:'English', logout:'تسجيل الخروج',
+    nav_dash:'لوحة التحكم', nav_home:'الرئيسية', nav_live:'المراقبة اللحظية',
+    nav_emp:'الموظفون', nav_attend:'الحضور والانصراف', nav_ops:'العمليات',
+    nav_inv:'المخزون', nav_sales:'المبيعات', nav_analytics:'تحليل المبيعات',
+    nav_tools:'الأدوات', nav_import:'رفع بيانات Excel', nav_reports:'التقارير',
+    pg_dash:'الرئيسية', pg_live:'المراقبة اللحظية', live_sub:'تحديث تلقائي كل 30 ثانية',
+    pg_attend:'الحضور والانصراف', att_sub:'سجل يومي للموظفين',
+    pg_inv:'المخزون', inv_sub:'إدارة وتتبع المنتجات',
+    pg_sales:'المبيعات', sales_sub:'تسجيل ومتابعة المبيعات',
+    pg_analytics:'تحليل المبيعات', pg_import:'رفع بيانات Excel', import_sub:'استيراد من ملف Excel',
+    pg_reports:'التقارير', reports_sub:'تحميل وتصدير البيانات',
+    recent_att:'آخر سجلات الحضور', recent_sales:'آخر المبيعات',
+    lf_all:'كل الفروع', lf_sales:'الأعلى مبيعاً', lf_low:'مخزون منخفض',
+    all_branches:'جميع الفروع — لحظي', top_branches:'أفضل الفروع مبيعاً',
+    alerts_title:'تنبيهات المخزون',
+    add_emp:'إضافة موظف', checkin:'تسجيل حضور', checkout:'تسجيل انصراف', sel_emp:'اختيار الموظف',
+    att_today:'سجل الحضور اليوم', present:'حاضر', absent:'غائب',
+    add_prod:'إضافة صنف', add_edit_prod:'إضافة / تعديل صنف', inv_list:'قائمة المخزون',
+    prod_name:'اسم الصنف', prod_qty:'الكمية', prod_cost:'س. الشراء', prod_price:'س. البيع', prod_min:'حد التنبيه', prod_cat:'الفئة',
+    save:'حفظ', cancel:'إلغاء',
+    add_sale:'تسجيل بيعة', new_sale:'تسجيل بيعة جديدة', sel_prod:'اختر المنتج',
+    pay_method:'طريقة الدفع', note:'ملاحظة', register:'تسجيل', sales_log:'سجل المبيعات',
+    daily_rev:'المبيعات اليومية', pay_dist:'توزيع طرق الدفع', top_qty:'أكثر المنتجات مبيعاً',
+    top_rev:'أعلى إيراداً', breakdown:'تفصيلة المنتجات', hourly:'التوزيع بالساعة', weekday:'المبيعات بالأيام',
+    import_type:'نوع الاستيراد', sales_data:'بيانات مبيعات', inv_data:'بيانات مخزون',
+    click_upload:'اضغط هنا أو اسحب الملف', excel_hint:'ملفات Excel (.xlsx, .xls, .csv) مقبولة',
+    expected_cols:'الأعمدة المطلوبة', col_name:'اسم العمود', col_ex:'مثال', col_req:'مطلوب',
+    sales_cols_hint:'لبيانات المبيعات، يجب أن يحتوي الملف على:',
+    preview:'معاينة البيانات', confirm_import:'تأكيد الاستيراد',
+    report_settings:'إعدادات التقرير', report_type:'نوع التقرير', report_period:'الفترة', report_format:'صيغة التحميل',
+    r_sales:'تقرير المبيعات', r_attend:'تقرير الحضور', r_inv:'تقرير المخزون', r_summary:'ملخص شامل',
+    today:'اليوم', week:'آخر 7 أيام', this_month:'هذا الشهر', all:'الكل',
+    download:'تحميل التقرير', report_preview:'معاينة', quick_reports:'تقارير سريعة',
+    th_name:'الاسم', th_in:'الحضور', th_out:'الانصراف', th_status:'الحالة', th_action:'إجراء',
+    th_emp:'الموظف', th_prod:'المنتج', th_cat:'الفئة', th_qty:'الكمية', th_total:'الإجمالي',
+    th_date:'التاريخ', th_unit:'سعر الوحدة', th_cost:'س.الشراء', th_price:'س.البيع',
+    th_branch:'الفرع', th_rev:'الإيرادات', th_invoices:'الفواتير', th_attend:'الحضور',
+    avg_inv:'متوسط الفاتورة',
+    stat_present:'الحضور اليوم', stat_sales:'مبيعات اليوم', stat_invoices:'عدد الفواتير',
+    stat_lowstock:'أصناف نفدت', stat_stockval:'قيمة المخزون',
+    present_lbl:'حاضر', absent_lbl:'غائب', complete_lbl:'اكتمل',
+    avail_lbl:'متوفر', near_lbl:'قارب', out_lbl:'نفد',
+    currency:'ج.م',
+    wd:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
+    range:{ today:'اليوم', week:'آخر 7 أيام', month:'آخر 30 يوم', all:'الكل' },
+    no_data:'لا يوجد بيانات', no_sales:'لا يوجد مبيعات', no_items:'لا يوجد أصناف',
+    toast_checkin:'✅ تم تسجيل حضور', toast_checkout:'🚪 تم تسجيل انصراف',
+    toast_already_in:'سجّل حضوره بالفعل', toast_already_out:'سجّل انصرافه بالفعل',
+    toast_no_checkin:'لم يتم تسجيل الحضور أولاً', toast_select_emp:'اختر موظف أولاً',
+    toast_saved:'✅ تم الحفظ', toast_deleted:'🗑️ تم الحذف', toast_select_prod:'اختر منتج',
+    toast_low_stock:'الكمية المتوفرة فقط', toast_imported:'✅ تم استيراد',
+    toast_import_rows:'صف بنجاح', toast_import_err:'خطأ في ملف Excel',
+    admin_only_msg:'هذه الصفحة للمدير العام فقط',
+  },
+  en: {
+    loginTitle:'Branch Management System', loginSub:'Sign in to continue', lblBranch:'Branch', lblPass:'Password',
+    loginBtn:'🔐 Sign In', loginErr:'❌ Invalid branch or password', loginFill:'❌ Please select branch and enter password',
+    sidebarTitle:'Branch System', lang_btn:'عربي', logout:'Logout',
+    nav_dash:'Dashboard', nav_home:'Home', nav_live:'Live Monitor',
+    nav_emp:'Employees', nav_attend:'Attendance', nav_ops:'Operations',
+    nav_inv:'Inventory', nav_sales:'Sales', nav_analytics:'Sales Analytics',
+    nav_tools:'Tools', nav_import:'Import Excel', nav_reports:'Reports',
+    pg_dash:'Dashboard', pg_live:'Live Monitor', live_sub:'Auto-refresh every 30 seconds',
+    pg_attend:'Attendance', att_sub:'Daily employee records',
+    pg_inv:'Inventory', inv_sub:'Manage and track products',
+    pg_sales:'Sales', sales_sub:'Record and track sales',
+    pg_analytics:'Sales Analytics', pg_import:'Import Excel', import_sub:'Import data from Excel file',
+    pg_reports:'Reports', reports_sub:'Download and export data',
+    recent_att:'Recent Attendance', recent_sales:'Recent Sales',
+    lf_all:'All Branches', lf_sales:'Top Sales', lf_low:'Low Stock',
+    all_branches:'All Branches — Live', top_branches:'Top Performing Branches',
+    alerts_title:'Stock Alerts',
+    add_emp:'Add Employee', checkin:'Check In', checkout:'Check Out', sel_emp:'Select Employee',
+    att_today:"Today's Attendance", present:'Present', absent:'Absent',
+    add_prod:'Add Item', add_edit_prod:'Add / Edit Item', inv_list:'Inventory List',
+    prod_name:'Item Name', prod_qty:'Quantity', prod_cost:'Cost Price', prod_price:'Sale Price', prod_min:'Min Alert', prod_cat:'Category',
+    save:'Save', cancel:'Cancel',
+    add_sale:'New Sale', new_sale:'Register New Sale', sel_prod:'Select Product',
+    pay_method:'Payment Method', note:'Note', register:'Register', sales_log:'Sales Log',
+    daily_rev:'Daily Revenue', pay_dist:'Payment Distribution', top_qty:'Top Products (Qty)',
+    top_rev:'Top Revenue', breakdown:'Product Breakdown', hourly:'Sales by Hour', weekday:'Sales by Day',
+    import_type:'Import Type', sales_data:'Sales Data', inv_data:'Inventory Data',
+    click_upload:'Click or drag file here', excel_hint:'Excel (.xlsx, .xls, .csv) accepted',
+    expected_cols:'Required Columns', col_name:'Column Name', col_ex:'Example', col_req:'Required',
+    sales_cols_hint:'For sales data, the file must contain:',
+    preview:'Data Preview', confirm_import:'Confirm Import',
+    report_settings:'Report Settings', report_type:'Report Type', report_period:'Period', report_format:'Format',
+    r_sales:'Sales Report', r_attend:'Attendance Report', r_inv:'Inventory Report', r_summary:'Full Summary',
+    today:'Today', week:'Last 7 Days', this_month:'This Month', all:'All',
+    download:'Download Report', report_preview:'Preview', quick_reports:'Quick Reports',
+    th_name:'Name', th_in:'Check In', th_out:'Check Out', th_status:'Status', th_action:'Action',
+    th_emp:'Employee', th_prod:'Product', th_cat:'Category', th_qty:'Qty', th_total:'Total',
+    th_date:'Date', th_unit:'Unit Price', th_cost:'Cost', th_price:'Price',
+    th_branch:'Branch', th_rev:'Revenue', th_invoices:'Invoices', th_attend:'Attendance',
+    avg_inv:'Avg Invoice',
+    stat_present:"Today's Attendance", stat_sales:"Today's Sales", stat_invoices:'Invoices Today',
+    stat_lowstock:'Low/Out of Stock', stat_stockval:'Stock Value',
+    present_lbl:'Present', absent_lbl:'Absent', complete_lbl:'Complete',
+    avail_lbl:'Available', near_lbl:'Low', out_lbl:'Out',
+    currency:'EGP',
+    wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    range:{ today:'Today', week:'Last 7 Days', month:'Last 30 Days', all:'All' },
+    no_data:'No data available', no_sales:'No sales records', no_items:'No items',
+    toast_checkin:'✅ Check-in recorded for', toast_checkout:'🚪 Check-out recorded for',
+    toast_already_in:'already checked in', toast_already_out:'already checked out',
+    toast_no_checkin:'No check-in recorded yet', toast_select_emp:'Select an employee first',
+    toast_saved:'✅ Saved', toast_deleted:'🗑️ Deleted', toast_select_prod:'Select a product',
+    toast_low_stock:'Only available qty:', toast_imported:'✅ Imported',
+    toast_import_rows:'rows successfully', toast_import_err:'Excel file error',
+    admin_only_msg:'This page is for Admin only',
+  }
+};
+
+let currentLang = 'ar';
+let T = LANG.ar;
+
+function toggleLang() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  T = LANG[currentLang];
+  const html = document.getElementById('htmlRoot');
+  html.setAttribute('lang', currentLang);
+  html.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+  applyTranslations();
+  const activePage = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (activePage) {
+    if (activePage==='dashboard') renderDashboard();
+    else if (activePage==='livemonitor') renderLiveMonitor();
+    else if (activePage==='attendance') renderAttendance();
+    else if (activePage==='inventory') renderInventory();
+    else if (activePage==='sales') renderSales();
+    else if (activePage==='salesdb') renderSalesDB();
+    else if (activePage==='reports') renderReports();
+  }
+}
+
+function applyTranslations() {
+  document.querySelectorAll('[data-i]').forEach(el => {
+    const key = el.getAttribute('data-i');
+    if (T[key]) el.textContent = T[key];
+  });
+  // Direct IDs
+  ['loginTitle','loginSub','loginBtn','sidebarTitle'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && T[id]) el.textContent = T[id];
+  });
+  document.getElementById('lblBranch').textContent = T.lblBranch;
+  document.getElementById('lblPass').textContent = T.lblPass;
+}
+
+// ========== BRANCHES ==========
+const BRANCHES = {
+  admin:{name:'المدير العام',nameEn:'Admin',pass:'admin123',isAdmin:true},
+  branch1:{name:'المعادي',nameEn:'Maadi',pass:'1234'},
+  branch2:{name:'مدينة نصر',nameEn:'Nasr City',pass:'1234'},
+  branch3:{name:'التجمع',nameEn:'New Cairo',pass:'1234'},
+  branch4:{name:'الهرم',nameEn:'Haram',pass:'1234'},
+  branch5:{name:'6 أكتوبر',nameEn:'6th October',pass:'1234'},
+  branch6:{name:'الدقي',nameEn:'Dokki',pass:'1234'},
+  branch7:{name:'سيدي جابر',nameEn:'Sidi Gaber',pass:'1234'},
+  branch8:{name:'المنتزه',nameEn:'Montazah',pass:'1234'},
+  branch9:{name:'العجمي',nameEn:'Agami',pass:'1234'},
+  branch10:{name:'المنصورة',nameEn:'Mansoura',pass:'1234'},
+  branch11:{name:'طنطا',nameEn:'Tanta',pass:'1234'},
+  branch12:{name:'الزقازيق',nameEn:'Zagazig',pass:'1234'},
+  branch13:{name:'دمياط',nameEn:'Damietta',pass:'1234'},
+  branch14:{name:'بورسعيد',nameEn:'Port Said',pass:'1234'},
+  branch15:{name:'السويس',nameEn:'Suez',pass:'1234'},
+  branch16:{name:'أسيوط',nameEn:'Assiut',pass:'1234'},
+  branch17:{name:'سوهاج',nameEn:'Sohag',pass:'1234'},
+  branch18:{name:'الأقصر',nameEn:'Luxor',pass:'1234'},
+  branch19:{name:'أسوان',nameEn:'Aswan',pass:'1234'},
+  branch20:{name:'شرم الشيخ',nameEn:'Sharm El Sheikh',pass:'1234'},
+  branch21:{name:'الغردقة',nameEn:'Hurghada',pass:'1234'},
+  branch22:{name:'الفيوم',nameEn:'Fayoum',pass:'1234'},
+  branch23:{name:'بني سويف',nameEn:'Beni Suef',pass:'1234'},
+  branch24:{name:'المنيا',nameEn:'Minya',pass:'1234'},
+  branch25:{name:'قنا',nameEn:'Qena',pass:'1234'},
+  branch26:{name:'دمنهور',nameEn:'Damanhour',pass:'1234'},
+  branch27:{name:'طنطا الجديد',nameEn:'New Tanta',pass:'1234'},
+};
+
+const BRANCH_IDS = Object.keys(BRANCHES).filter(k => k !== 'admin');
+
+function getBranchName(bid) {
+  const b = BRANCHES[bid];
+  if (!b) return bid;
+  return currentLang === 'en' ? (b.nameEn || b.name) : b.name;
+}
+
+// Seed data
+function seedData(bid) {
+  if (!localStorage.getItem(`emp_${bid}`)) {
+    const names = ['أحمد محمد','سارة أحمد','محمود علي','فاطمة حسن','عمر إبراهيم','مريم خالد'];
+    localStorage.setItem(`emp_${bid}`, JSON.stringify(names.map((n,i)=>({id:i+1,name:n}))));
+  }
+  if (!localStorage.getItem(`inv_${bid}`)) {
+    localStorage.setItem(`inv_${bid}`, JSON.stringify([
+      {id:1,name:'منتج أ',qty:45,cost:20,price:35,min:10,cat:'غذاء'},
+      {id:2,name:'منتج ب',qty:3,cost:50,price:90,min:5,cat:'مشروبات'},
+      {id:3,name:'منتج ج',qty:20,cost:100,price:180,min:8,cat:'إلكترونيات'},
+      {id:4,name:'منتج د',qty:0,cost:15,price:25,min:10,cat:'غذاء'},
+    ]));
+  }
+  if (!localStorage.getItem(`att_${bid}`)) localStorage.setItem(`att_${bid}`, JSON.stringify([]));
+  if (!localStorage.getItem(`sal_${bid}`)) {
+    const today = new Date().toLocaleDateString('ar-EG');
+    localStorage.setItem(`sal_${bid}`, JSON.stringify([
+      {id:1,product:'منتج أ',qty:3,unitPrice:35,total:105,pay:'كاش',note:'',date:today,ts:Date.now()-3600000},
+      {id:2,product:'منتج ج',qty:1,unitPrice:180,total:180,pay:'بطاقة',note:'عميل مميز',date:today,ts:Date.now()-1800000},
+    ]));
+  }
+}
+
+// ========== AUTH ==========
+let currentBranch = null, currentBranchId = null;
+
+function doLogin() {
+  const bid = document.getElementById('branchSelect').value;
+  const pwd = document.getElementById('passwordInput').value;
+  const err = document.getElementById('loginError');
+  if (!bid || !pwd) { err.style.display='block'; err.textContent=T.loginFill; return; }
+  const branch = BRANCHES[bid];
+  if (!branch || branch.pass !== pwd) { err.style.display='block'; err.textContent=T.loginErr; return; }
+  err.style.display='none';
+  currentBranch = branch; currentBranchId = bid;
+  // seed all branches for admin
+  if (branch.isAdmin) BRANCH_IDS.forEach(id => seedData(id));
+  else seedData(bid);
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('currentBranchBadge').textContent = branch.isAdmin ? '👑 '+T.nav_live.split(' ')[0] : 'فرع '+branch.name;
+  document.getElementById('currentBranchBadge').textContent = branch.isAdmin ? (currentLang==='ar'?'👑 المدير العام':'👑 Admin') : (currentLang==='ar'?'فرع ':'Branch: ')+getBranchName(bid);
+  document.getElementById('passwordInput').value='';
+  // Show/hide admin items
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = branch.isAdmin ? 'flex' : 'none');
+  initApp();
+}
+
+document.getElementById('passwordInput').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogout() {
+  currentBranch=null; currentBranchId=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('branchSelect').value='';
+  document.getElementById('loginError').style.display='none';
+}
+
+// ========== NAV ==========
+function showPage(pg) {
+  if (!currentBranch) return;
+  if ((pg==='livemonitor') && !currentBranch.isAdmin) { showToast(T.admin_only_msg,'error'); return; }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+pg)?.classList.add('active');
+  document.getElementById('nav-'+pg)?.classList.add('active');
+  closeSidebar();
+  if (pg==='dashboard') renderDashboard();
+  else if (pg==='livemonitor') renderLiveMonitor();
+  else if (pg==='attendance') renderAttendance();
+  else if (pg==='inventory') renderInventory();
+  else if (pg==='sales') renderSales();
+  else if (pg==='salesdb') renderSalesDB();
+  else if (pg==='import') renderImportPage();
+  else if (pg==='reports') renderReports();
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('open'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+
+// ========== CLOCK ==========
+function updateClock() {
+  const now = new Date();
+  const locale = currentLang==='ar'?'ar-EG':'en-US';
+  const t = now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const d = now.toLocaleDateString(locale,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const el=document.getElementById('liveClock'); const de=document.getElementById('liveDate'); const dd=document.getElementById('dateDisplay');
+  if(el)el.textContent=t; if(de)de.textContent=d; if(dd)dd.textContent=d;
+}
+setInterval(updateClock,1000);
+
+// ========== HELPERS ==========
+function getKey(t,bid) { return `${t}_${bid||currentBranchId}`; }
+function getData(t,bid) { return JSON.parse(localStorage.getItem(getKey(t,bid))||'[]'); }
+function setData(t,d,bid) { localStorage.setItem(getKey(t,bid), JSON.stringify(d)); }
+function fmtNum(n) { return Number(n).toLocaleString(currentLang==='ar'?'ar-EG':'en-US'); }
+function todayStr() { return new Date().toLocaleDateString('ar-EG'); }
+
+function showToast(msg,type='success') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show '+type;
+  setTimeout(()=>t.className='toast',2800);
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  const att=getData('att'), inv=getData('inv'), sal=getData('sal'), emp=getData('emp');
+  const today=todayStr();
+  const todayAtt=att.filter(a=>a.date===today);
+  const presentToday=todayAtt.filter(a=>a.checkIn).length;
+  const todaySales=sal.filter(s=>s.date===today);
+  const todayRevenue=todaySales.reduce((s,x)=>s+x.total,0);
+  const lowStock=inv.filter(p=>p.qty<=p.min).length;
+  const totalStock=inv.reduce((s,p)=>s+(p.qty*p.price),0);
+  const sub=document.getElementById('dashboardSubtitle');
+  if(sub) sub.textContent=currentBranch.isAdmin?(currentLang==='ar'?'إجمالي جميع الفروع (27 فرع)':'All Branches Summary (27)'):getBranchName(currentBranchId);
+  const sg=document.getElementById('dashboardStats');
+  if(sg) sg.innerHTML=`
+    <div class="stat-card blue"><div class="stat-icon">👥</div><div class="stat-value">${presentToday}/${emp.length}</div><div class="stat-label">${T.stat_present}</div></div>
+    <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-value">${fmtNum(todayRevenue)}</div><div class="stat-label">${T.stat_sales} (${T.currency})</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">🛒</div><div class="stat-value">${todaySales.length}</div><div class="stat-label">${T.stat_invoices}</div></div>
+    <div class="stat-card ${lowStock>0?'red':'green'}"><div class="stat-icon">📦</div><div class="stat-value">${lowStock}</div><div class="stat-label">${T.stat_lowstock}</div></div>
+    <div class="stat-card purple"><div class="stat-icon">🏪</div><div class="stat-value">${fmtNum(totalStock)}</div><div class="stat-label">${T.stat_stockval} (${T.currency})</div></div>
+  `;
+  const ra=document.getElementById('recentAttendance');
+  if(ra) ra.innerHTML=emp.map(e=>{
+    const rec=todayAtt.find(a=>a.empId===e.id)||{};
+    return `<tr><td>${e.name}</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;">${rec.checkIn||'—'}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;">${rec.checkOut||'—'}</td>
+      <td>${rec.checkIn?`<span class="badge badge-green">${T.present_lbl}</span>`:`<span class="badge badge-red">${T.absent_lbl}</span>`}</td></tr>`;
+  }).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);">${T.no_data}</td></tr>`;
+  const rs=document.getElementById('recentSales');
+  if(rs){
+    const recent=[...sal].sort((a,b)=>b.ts-a.ts).slice(0,6);
+    rs.innerHTML=recent.map(s=>`<tr><td>${s.product}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;">${s.qty}</td>
+      <td style="color:var(--green);font-family:'IBM Plex Mono',monospace;">${fmtNum(s.total)} ${T.currency}</td>
+      <td style="font-size:12px;color:var(--muted);">${s.date}</td></tr>`).join('')
+    ||`<tr><td colspan="4" style="text-align:center;color:var(--muted);">${T.no_sales}</td></tr>`;
+  }
+}
+
+// ========== LIVE MONITOR ==========
+let liveInterval = null;
+
+function renderLiveMonitor() {
+  if (!currentBranch?.isAdmin) return;
+  updateLiveMonitor();
+  clearInterval(liveInterval);
+  liveInterval = setInterval(updateLiveMonitor, 30000);
+}
+
+function updateLiveMonitor() {
+  const today = todayStr();
+  const now = new Date().toLocaleTimeString(currentLang==='ar'?'ar-EG':'en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  const llu = document.getElementById('liveLastUpdate');
+  if(llu) llu.textContent = (currentLang==='ar'?'آخر تحديث: ':'Last update: ') + now;
+
+  // Aggregate all branches
+  let totalRev=0, totalInv=0, totalPresent=0, totalEmp=0, lowStockAlerts=[];
+  const branchData = BRANCH_IDS.map(bid=>{
+    const sal=getData('sal',bid), att=getData('att',bid), inv=getData('inv',bid), emp=getData('emp',bid);
+    const todaySal=sal.filter(s=>s.date===today);
+    const rev=todaySal.reduce((s,x)=>s+x.total,0);
+    const todayAtt=att.filter(a=>a.date===today);
+    const present=todayAtt.filter(a=>a.checkIn).length;
+    totalRev+=rev; totalInv+=inv.reduce((s,p)=>s+(p.qty*p.price),0);
+    totalPresent+=present; totalEmp+=emp.length;
+    inv.forEach(p=>{ if(p.qty<=p.min) lowStockAlerts.push({bid,bname:getBranchName(bid),prod:p.name,qty:p.qty,min:p.min,out:p.qty===0}); });
+    return {bid,name:getBranchName(bid),rev,invoices:todaySal.length,present,empCount:emp.length,lowStock:inv.filter(p=>p.qty<=p.min).length};
+  });
+
+  // KPI
+  const kpi=document.getElementById('liveKPI');
+  if(kpi) kpi.innerHTML=`
+    <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-value">${fmtNum(totalRev)}</div><div class="stat-label">${T.stat_sales} ${T.currency}</div></div>
+    <div class="stat-card blue"><div class="stat-icon">👥</div><div class="stat-value">${totalPresent}/${totalEmp}</div><div class="stat-label">${T.stat_present}</div></div>
+    <div class="stat-card purple"><div class="stat-icon">🏪</div><div class="stat-value">27</div><div class="stat-label">${T.all_branches.split('—')[0]}</div></div>
+    <div class="stat-card ${lowStockAlerts.length>0?'red':'green'}"><div class="stat-icon">⚠️</div><div class="stat-value">${lowStockAlerts.length}</div><div class="stat-label">${T.alerts_title}</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">🏪</div><div class="stat-value">${fmtNum(totalInv)}</div><div class="stat-label">${T.stat_stockval} ${T.currency}</div></div>
+  `;
+
+  // Branch cards
+  const filter = document.getElementById('liveFilter')?.value||'all';
+  let displayBranches = [...branchData];
+  if(filter==='sales') displayBranches.sort((a,b)=>b.rev-a.rev);
+  else if(filter==='low') displayBranches = displayBranches.filter(b=>b.lowStock>0).sort((a,b)=>b.lowStock-a.lowStock);
+
+  const bc=document.getElementById('liveBranchCards');
+  const bcount=document.getElementById('liveBranchCount');
+  if(bcount) bcount.textContent=`(${displayBranches.length} ${currentLang==='ar'?'فرع':'branches'})`;
+  if(bc) bc.innerHTML=displayBranches.map(b=>`
+    <div class="branch-card" onclick="showBranchDetail('${b.bid}')">
+      <div class="bc-pulse"></div>
+      <div class="bc-name">🏪 ${b.name}</div>
+      <div class="bc-stats">
+        <div class="bc-stat"><div class="v" style="color:var(--green)">${fmtNum(b.rev)}</div><div class="l">${T.currency}</div></div>
+        <div class="bc-stat"><div class="v" style="color:var(--accent2)">${b.invoices}</div><div class="l">${T.th_invoices}</div></div>
+        <div class="bc-stat"><div class="v" style="color:${b.present===b.empCount?'var(--green)':'var(--yellow)'}">${b.present}/${b.empCount}</div><div class="l">${T.th_attend}</div></div>
+        ${b.lowStock>0?`<div class="bc-stat"><div class="v" style="color:var(--red)">${b.lowStock}</div><div class="l">⚠️</div></div>`:''}
+      </div>
+    </div>`).join('');
+
+  // Top branches table
+  const top=[...branchData].sort((a,b)=>b.rev-a.rev).slice(0,10);
+  const lt=document.getElementById('liveTopBranches');
+  if(lt) lt.innerHTML=top.map((b,i)=>`<tr>
+    <td style="color:var(--muted);font-size:13px;">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+    <td>${b.name}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;color:var(--green);font-weight:700;">${fmtNum(b.rev)} ${T.currency}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;">${b.invoices}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;color:${b.present===b.empCount?'var(--green)':'var(--yellow)'};">${b.present}/${b.empCount}</td>
+  </tr>`).join('');
+
+  // Alerts
+  const la=document.getElementById('liveAlerts');
+  if(la) la.innerHTML=lowStockAlerts.slice(0,15).map(a=>`<tr>
+    <td style="font-size:12px;">${a.bname}</td>
+    <td>${a.prod}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;color:${a.out?'var(--red)':'var(--yellow)'};">${a.qty}</td>
+    <td><span class="badge ${a.out?'badge-red':'badge-yellow'}">${a.out?T.out_lbl:T.near_lbl}</span></td>
+  </tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">${T.no_data}</td></tr>`;
+}
+
+function showBranchDetail(bid) {
+  // Quick preview — show toast with branch summary
+  const sal=getData('sal',bid), att=getData('att',bid), emp=getData('emp',bid);
+  const today=todayStr();
+  const rev=sal.filter(s=>s.date===today).reduce((s,x)=>s+x.total,0);
+  const present=att.filter(a=>a.date===today&&a.checkIn).length;
+  showToast(`${getBranchName(bid)}: ${fmtNum(rev)} ${T.currency} — ${present}/${emp.length} ${T.th_attend}`);
+}
+
+// Stop live interval on page change
+const origShowPage = window.showPage;
+
+// ========== ATTENDANCE ==========
+function renderAttendance() {
+  const emp=getData('emp'), att=getData('att'), today=todayStr();
+  const sel=document.getElementById('employeeSelect');
+  if(sel) sel.innerHTML=emp.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+  const todayAtt=att.filter(a=>a.date===today);
+  const present=todayAtt.filter(a=>a.checkIn).length;
+  const pc=document.getElementById('presentCount'); const ac=document.getElementById('absentCount');
+  if(pc) pc.textContent=present; if(ac) ac.textContent=emp.length-present;
+  const tb=document.getElementById('attendanceTable');
+  if(!tb) return;
+  tb.innerHTML=emp.map((e,i)=>{
+    const rec=todayAtt.find(a=>a.empId===e.id)||{};
+    const status=rec.checkIn&&rec.checkOut?T.complete_lbl:rec.checkIn?T.present_lbl:T.absent_lbl;
+    const badge=rec.checkIn&&rec.checkOut?'badge-blue':rec.checkIn?'badge-green':'badge-red';
+    return `<tr>
+      <td style="color:var(--muted);font-size:13px;">${i+1}</td>
+      <td>${e.name}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;">${rec.checkIn||'—'}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;">${rec.checkOut||'—'}</td>
+      <td><span class="badge ${badge}">${status}</span></td>
+      <td>${!rec.checkIn?`<button class="btn btn-success" onclick="manualMark(${e.id},'in')" style="font-size:11px;padding:5px 8px;">✅</button>`:''}
+        ${rec.checkIn&&!rec.checkOut?`<button class="btn btn-danger" onclick="manualMark(${e.id},'out')" style="font-size:11px;padding:5px 8px;">🚪</button>`:''}
+        ${rec.checkIn&&rec.checkOut?`<span style="color:var(--muted);font-size:12px;">✓</span>`:''}</td></tr>`;
+  }).join('');
+}
+
+function markAttend(type) {
+  const sel=document.getElementById('employeeSelect');
+  if(!sel||!sel.value){showToast(T.toast_select_emp,'error');return;}
+  manualMark(parseInt(sel.value),type);
+}
+
+function manualMark(empId,type) {
+  const att=getData('att'), today=todayStr();
+  const now=new Date().toLocaleTimeString(currentLang==='ar'?'ar-EG':'en-US',{hour:'2-digit',minute:'2-digit',hour12:false});
+  let rec=att.find(a=>a.empId===empId&&a.date===today);
+  if(!rec){rec={empId,date:today,checkIn:null,checkOut:null};att.push(rec);}
+  const emp=getData('emp').find(e=>e.id===empId);
+  const name=emp?emp.name:'';
+  if(type==='in'){
+    if(rec.checkIn){showToast(`${name} ${T.toast_already_in}`,'error');return;}
+    rec.checkIn=now; showToast(`${T.toast_checkin} ${name} — ${now}`);
+  } else {
+    if(!rec.checkIn){showToast(T.toast_no_checkin,'error');return;}
+    if(rec.checkOut){showToast(`${name} ${T.toast_already_out}`,'error');return;}
+    rec.checkOut=now; showToast(`${T.toast_checkout} ${name} — ${now}`);
+  }
+  setData('att',att); renderAttendance();
+}
+
+function addEmployee() {
+  const name=prompt(currentLang==='ar'?'اسم الموظف الجديد:':'New employee name:');
+  if(!name||!name.trim()) return;
+  const emp=getData('emp'); emp.push({id:Date.now(),name:name.trim()}); setData('emp',emp);
+  renderAttendance(); showToast(T.toast_saved);
+}
+
+// ========== INVENTORY ==========
+let editingProdId=null;
+function renderInventory() {
+  const inv=getData('inv'), tb=document.getElementById('inventoryTable');
+  if(!tb) return;
+  const search=(document.getElementById('searchProduct')?.value||'').toLowerCase();
+  const filtered=inv.filter(p=>p.name.toLowerCase().includes(search)||p.cat.toLowerCase().includes(search));
+  tb.innerHTML=filtered.map((p,i)=>{
+    const pct=p.min>0?Math.min(100,Math.round(p.qty/(p.min*3)*100)):100;
+    const ss=p.qty===0?'badge-red':p.qty<=p.min?'badge-yellow':'badge-green';
+    const sl=p.qty===0?T.out_lbl:p.qty<=p.min?T.near_lbl:T.avail_lbl;
+    return `<tr>
+      <td style="color:var(--muted);font-size:13px;">${i+1}</td>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="badge badge-blue">${p.cat}</span></td>
+      <td><span style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${p.qty===0?'var(--red)':p.qty<=p.min?'var(--yellow)':'var(--green)'};">${p.qty}</span>
+        <div class="progress-bar" style="max-width:70px;"><div class="progress-fill" style="width:${pct}%;background:${p.qty===0?'var(--red)':p.qty<=p.min?'var(--yellow)':'var(--green)'};"></div></div></td>
+      <td style="font-family:'IBM Plex Mono',monospace;">${fmtNum(p.cost)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--accent2);">${fmtNum(p.price)}</td>
+      <td><span class="badge ${ss}">${sl}</span></td>
+      <td style="display:flex;gap:5px;">
+        <button class="btn btn-ghost" onclick="editProduct(${p.id})" style="font-size:11px;padding:4px 8px;">✏️</button>
+        <button class="btn btn-danger" onclick="deleteProduct(${p.id})" style="font-size:11px;padding:4px 8px;">🗑️</button>
+      </td></tr>`;
+  }).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">${T.no_items}</td></tr>`;
+}
+function filterProducts(){renderInventory();}
+function showAddProduct(){
+  editingProdId=null;
+  ['prodName','prodQty','prodCost','prodPrice'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prodMin').value='5';
+  document.getElementById('addProductForm').style.display='block';
+}
+function editProduct(id){
+  const p=getData('inv').find(x=>x.id===id); if(!p) return;
+  editingProdId=id;
+  document.getElementById('prodName').value=p.name; document.getElementById('prodQty').value=p.qty;
+  document.getElementById('prodCost').value=p.cost; document.getElementById('prodPrice').value=p.price;
+  document.getElementById('prodMin').value=p.min; document.getElementById('prodCategory').value=p.cat;
+  document.getElementById('addProductForm').style.display='block';
+}
+function saveProduct(){
+  const name=document.getElementById('prodName').value.trim();
+  if(!name){showToast(currentLang==='ar'?'أدخل اسم الصنف':'Enter item name','error');return;}
+  const qty=parseInt(document.getElementById('prodQty').value)||0;
+  const cost=parseFloat(document.getElementById('prodCost').value)||0;
+  const price=parseFloat(document.getElementById('prodPrice').value)||0;
+  const min=parseInt(document.getElementById('prodMin').value)||5;
+  const cat=document.getElementById('prodCategory').value;
+  const inv=getData('inv');
+  if(editingProdId){const idx=inv.findIndex(p=>p.id===editingProdId);if(idx>=0)inv[idx]={...inv[idx],name,qty,cost,price,min,cat};}
+  else inv.push({id:Date.now(),name,qty,cost,price,min,cat});
+  setData('inv',inv); document.getElementById('addProductForm').style.display='none'; renderInventory(); showToast(T.toast_saved);
+}
+function deleteProduct(id){
+  if(!confirm(currentLang==='ar'?'هل تريد حذف هذا الصنف؟':'Delete this item?')) return;
+  setData('inv',getData('inv').filter(p=>p.id!==id)); renderInventory(); showToast(T.toast_deleted,'error');
+}
+
+// ========== SALES ==========
+function renderSales(){
+  const sal=getData('sal'), inv=getData('inv'), today=todayStr();
+  const filter=document.getElementById('salesFilter')?.value||'today';
+  const list=filter==='today'?sal.filter(s=>s.date===today):sal;
+  const totalRev=list.reduce((s,x)=>s+x.total,0), totalQty=list.reduce((s,x)=>s+x.qty,0);
+  const ss=document.getElementById('salesStats');
+  if(ss) ss.innerHTML=`
+    <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-value">${fmtNum(totalRev)}</div><div class="stat-label">${T.th_rev} (${T.currency})</div></div>
+    <div class="stat-card blue"><div class="stat-icon">🛒</div><div class="stat-value">${list.length}</div><div class="stat-label">${T.stat_invoices}</div></div>
+    <div class="stat-card purple"><div class="stat-icon">📦</div><div class="stat-value">${fmtNum(totalQty)}</div><div class="stat-label">${T.th_qty}</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">💵</div><div class="stat-value">${list.filter(s=>s.pay==='كاش'||s.pay==='Cash').length}</div><div class="stat-label">كاش / Cash</div></div>`;
+  const sp=document.getElementById('saleProduct');
+  if(sp) sp.innerHTML=`<option value="">—</option>`+inv.filter(p=>p.qty>0).map(p=>`<option value="${p.id}">${p.name} (${p.qty})</option>`).join('');
+  const tb=document.getElementById('salesTable');
+  if(!tb) return;
+  tb.innerHTML=[...list].sort((a,b)=>b.ts-a.ts).map((s,i)=>`<tr>
+    <td style="color:var(--muted);font-size:13px;">${i+1}</td>
+    <td style="font-size:12px;color:var(--muted);">${s.date}</td>
+    <td>${s.product}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;">${s.qty}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;">${fmtNum(s.unitPrice)}</td>
+    <td style="font-family:'IBM Plex Mono',monospace;color:var(--green);font-weight:700;">${fmtNum(s.total)} ${T.currency}</td>
+    <td><span class="badge ${s.pay==='كاش'||s.pay==='Cash'?'badge-green':s.pay==='بطاقة'||s.pay==='Card'?'badge-blue':'badge-purple'}">${s.pay}</span></td>
+    <td style="font-size:12px;color:var(--muted);">${s.note||'—'}</td></tr>`).join('')
+  ||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">${T.no_sales}</td></tr>`;
+}
+function showAddSale(){document.getElementById('saleQty').value='1';document.getElementById('saleNote').value='';renderSales();document.getElementById('addSaleForm').style.display='block';}
+function saveSale(){
+  const prodId=parseInt(document.getElementById('saleProduct').value);
+  const qty=parseInt(document.getElementById('saleQty').value)||0;
+  const pay=document.getElementById('payMethod').value;
+  const note=document.getElementById('saleNote').value.trim();
+  if(!prodId){showToast(T.toast_select_prod,'error');return;}
+  if(qty<=0){showToast(currentLang==='ar'?'أدخل كمية صحيحة':'Enter valid quantity','error');return;}
+  const inv=getData('inv'), prodIdx=inv.findIndex(p=>p.id===prodId);
+  if(prodIdx<0) return;
+  const prod=inv[prodIdx];
+  if(prod.qty<qty){showToast(`${T.toast_low_stock} ${prod.qty}`,'error');return;}
+  inv[prodIdx].qty-=qty; setData('inv',inv);
+  const sal=getData('sal');
+  sal.push({id:Date.now(),product:prod.name,qty,unitPrice:prod.price,total:prod.price*qty,pay,note,date:todayStr(),ts:Date.now()});
+  setData('sal',sal);
+  showToast(`✅ ${qty}×${prod.name} — ${fmtNum(prod.price*qty)} ${T.currency}`);
+  document.getElementById('addSaleForm').style.display='none'; renderSales();
+}
+
+// ========== SALES DASHBOARD ==========
+const sdbCharts={};
+function destroyChart(id){if(sdbCharts[id]){sdbCharts[id].destroy();delete sdbCharts[id];}}
+function mkChart(id,type,data,opts={}){
+  destroyChart(id);
+  const ctx=document.getElementById(id); if(!ctx) return;
+  sdbCharts[id]=new Chart(ctx,{type,data,options:{responsive:true,
+    plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Cairo'},boxWidth:14}}},
+    scales:type!=='pie'&&type!=='doughnut'?{
+      x:{ticks:{color:'#64748b',font:{family:'Cairo',size:11}},grid:{color:'rgba(255,255,255,0.04)'}},
+      y:{ticks:{color:'#64748b',font:{family:'Cairo',size:11}},grid:{color:'rgba(255,255,255,0.06)'}}
+    }:{},...opts}});
+}
+function getFilteredSales(){
+  const sal=getData('sal');
+  const range=document.getElementById('sdbRange')?.value||'month';
+  const prodF=document.getElementById('sdbProduct')?.value||'all';
+  const payF=document.getElementById('sdbPay')?.value||'all';
+  const now=Date.now(),DAY=86400000;
+  let cutoff=0;
+  if(range==='today') cutoff=new Date().setHours(0,0,0,0);
+  else if(range==='week') cutoff=now-7*DAY;
+  else if(range==='month') cutoff=now-30*DAY;
+  return sal.filter(s=>{
+    if(cutoff&&s.ts<cutoff) return false;
+    if(prodF!=='all'&&s.product!==prodF) return false;
+    if(payF!=='all'&&s.pay!==payF) return false;
+    return true;
+  });
+}
+function renderSalesDB(){
+  const sal=getData('sal'), allProds=[...new Set(sal.map(s=>s.product))];
+  const sp=document.getElementById('sdbProduct');
+  if(sp){const cur=sp.value;sp.innerHTML='<option value="all">'+( currentLang==='ar'?'كل المنتجات':'All Products')+'</option>'+allProds.map(p=>`<option value="${p}">${p}</option>`).join('');sp.value=cur&&allProds.includes(cur)?cur:'all';}
+  const filtered=getFilteredSales();
+  const range=document.getElementById('sdbRange')?.value||'month';
+  const sub=document.getElementById('salesdbSubtitle');
+  if(sub) sub.textContent=`${T.range[range]||range} — ${currentBranch.isAdmin?(currentLang==='ar'?'جميع الفروع':'All Branches'):getBranchName(currentBranchId)}`;
+  const pl=document.getElementById('sdbPeriodLabel'); if(pl) pl.textContent=`— ${T.range[range]||range}`;
+  const totalRev=filtered.reduce((s,x)=>s+x.total,0), totalQty=filtered.reduce((s,x)=>s+x.qty,0);
+  const avgInvoice=filtered.length?Math.round(totalRev/filtered.length):0;
+  const kpi=document.getElementById('sdbKPI');
+  if(kpi) kpi.innerHTML=`
+    <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-value">${fmtNum(totalRev)}</div><div class="stat-label">${T.th_rev} (${T.currency})</div></div>
+    <div class="stat-card blue"><div class="stat-icon">🛒</div><div class="stat-value">${filtered.length}</div><div class="stat-label">${T.stat_invoices}</div></div>
+    <div class="stat-card purple"><div class="stat-icon">📦</div><div class="stat-value">${fmtNum(totalQty)}</div><div class="stat-label">${T.th_qty}</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">🧾</div><div class="stat-value">${fmtNum(avgInvoice)}</div><div class="stat-label">${T.avg_inv}</div></div>
+    <div class="stat-card green"><div class="stat-icon">📊</div><div class="stat-value">${fmtNum(Math.round(totalRev*.4))}</div><div class="stat-label">${currentLang==='ar'?'ربح تقديري':'Est. Profit'} (${T.currency})</div></div>`;
+  // Charts
+  const dailyMap={};
+  filtered.forEach(s=>{dailyMap[s.date]=(dailyMap[s.date]||0)+s.total;});
+  const dailyDates=Object.keys(dailyMap).sort().slice(-14);
+  mkChart('chartDaily','line',{labels:dailyDates,datasets:[{label:T.th_rev,data:dailyDates.map(d=>dailyMap[d]||0),borderColor:'#0ea5e9',backgroundColor:'rgba(14,165,233,0.08)',fill:true,tension:.4,pointBackgroundColor:'#0ea5e9',pointRadius:4}]});
+  const payMap={};filtered.forEach(s=>{payMap[s.pay]=(payMap[s.pay]||0)+s.total;});
+  const payColors={'كاش':'#10b981','بطاقة':'#0ea5e9','تحويل':'#8b5cf6','إنستاباي':'#f59e0b','Cash':'#10b981','Card':'#0ea5e9'};
+  mkChart('chartPay','doughnut',{labels:Object.keys(payMap),datasets:[{data:Object.values(payMap),backgroundColor:Object.keys(payMap).map(k=>payColors[k]||'#64748b'),borderColor:'#111827',borderWidth:3}]});
+  const qtyMap={};filtered.forEach(s=>{qtyMap[s.product]=(qtyMap[s.product]||0)+s.qty;});
+  const topQty=Object.entries(qtyMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  mkChart('chartTopQty','bar',{labels:topQty.map(x=>x[0]),datasets:[{label:T.th_qty,data:topQty.map(x=>x[1]),backgroundColor:['#0ea5e9','#38bdf8','#7dd3fc','#0284c7','#0369a1','#075985'],borderRadius:6}]});
+  const revMap={};filtered.forEach(s=>{revMap[s.product]=(revMap[s.product]||0)+s.total;});
+  const topRev=Object.entries(revMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  mkChart('chartTopRev','bar',{labels:topRev.map(x=>x[0]),datasets:[{label:T.th_rev,data:topRev.map(x=>x[1]),backgroundColor:['#10b981','#34d399','#6ee7b7','#059669','#047857','#065f46'],borderRadius:6}]});
+  const hourMap=Array(24).fill(0);
+  filtered.forEach(s=>{if(s.ts){const h=new Date(s.ts).getHours();hourMap[h]+=s.total;}});
+  mkChart('chartHour','bar',{labels:Array.from({length:24},(_,i)=>`${i}:00`),datasets:[{label:T.th_rev,data:hourMap,backgroundColor:hourMap.map(v=>v===Math.max(...hourMap)?'#f59e0b':'rgba(14,165,233,0.5)'),borderRadius:4}]});
+  const wdMap=Array(7).fill(0);
+  filtered.forEach(s=>{if(s.ts)wdMap[new Date(s.ts).getDay()]+=s.total;});
+  mkChart('chartWeekday','bar',{labels:T.wd,datasets:[{label:T.th_rev,data:wdMap,backgroundColor:wdMap.map(v=>v===Math.max(...wdMap)?'#8b5cf6':'rgba(139,92,246,0.4)'),borderRadius:6}]});
+  // Table
+  const tb=document.getElementById('sdbBreakdown'); if(!tb) return;
+  const prodSum={};filtered.forEach(s=>{if(!prodSum[s.product])prodSum[s.product]={count:0,qty:0,rev:0};prodSum[s.product].count++;prodSum[s.product].qty+=s.qty;prodSum[s.product].rev+=s.total;});
+  tb.innerHTML=Object.entries(prodSum).sort((a,b)=>b[1].rev-a[1].rev).map(([name,d],i)=>{
+    const pct=totalRev>0?((d.rev/totalRev)*100).toFixed(1):0;
+    return `<tr><td style="color:var(--muted);font-size:13px;">${i+1}</td><td><strong>${name}</strong></td>
+      <td style="font-family:'IBM Plex Mono',monospace;text-align:center;">${d.count}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;text-align:center;">${fmtNum(d.qty)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--green);font-weight:700;">${fmtNum(d.rev)} ${T.currency}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--accent2);">${fmtNum(Math.round(d.rev/d.count))}</td>
+      <td><div style="display:flex;align-items:center;gap:6px;">
+        <div class="progress-bar" style="flex:1;max-width:70px;"><div class="progress-fill" style="width:${pct}%;background:var(--accent);"></div></div>
+        <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--muted);">${pct}%</span></div></td></tr>`;
+  }).join('')||`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">${T.no_data}</td></tr>`;
+}
+
+// ========== IMPORT EXCEL ==========
+let importType = 'sales';
+let importData = [];
+
+function renderImportPage() {
+  setImportType('sales');
+}
+
+function setImportType(type) {
+  importType = type;
+  document.getElementById('importTypeSales').className = type==='sales'?'btn btn-primary':'btn btn-ghost';
+  document.getElementById('importTypeInv').className = type==='inv'?'btn btn-primary':'btn btn-ghost';
+  const guide = document.getElementById('colGuide');
+  if (type === 'sales') {
+    guide.innerHTML = `<p style="font-size:13px;color:var(--muted);margin-bottom:10px;">${T.sales_cols_hint}</p>
+      <table style="font-size:13px;"><thead><tr><th>${T.col_name}</th><th>${T.col_ex}</th><th>${T.col_req}</th></tr></thead><tbody>
+        <tr><td><code style="color:var(--accent2)">product</code></td><td>منتج أ</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">qty</code></td><td>3</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">unitPrice</code></td><td>50</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">pay</code></td><td>كاش</td><td><span class="badge badge-yellow">${currentLang==='ar'?'اختياري':'Optional'}</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">note</code></td><td>...</td><td><span class="badge badge-yellow">${currentLang==='ar'?'اختياري':'Optional'}</span></td></tr>
+      </tbody></table>`;
+  } else {
+    guide.innerHTML = `<p style="font-size:13px;color:var(--muted);margin-bottom:10px;">${currentLang==='ar'?'لبيانات المخزون، يجب أن يحتوي الملف على:':'For inventory data, file must contain:'}</p>
+      <table style="font-size:13px;"><thead><tr><th>${T.col_name}</th><th>${T.col_ex}</th><th>${T.col_req}</th></tr></thead><tbody>
+        <tr><td><code style="color:var(--accent2)">name</code></td><td>منتج أ</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">qty</code></td><td>50</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">price</code></td><td>35</td><td><span class="badge badge-red">✓</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">cost</code></td><td>20</td><td><span class="badge badge-yellow">${currentLang==='ar'?'اختياري':'Optional'}</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">min</code></td><td>5</td><td><span class="badge badge-yellow">${currentLang==='ar'?'اختياري':'Optional'}</span></td></tr>
+        <tr><td><code style="color:var(--accent2)">cat</code></td><td>${currentLang==='ar'?'غذاء':'Food'}</td><td><span class="badge badge-yellow">${currentLang==='ar'?'اختياري':'Optional'}</span></td></tr>
+      </tbody></table>`;
+  }
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processExcelFile(file);
+}
+
+function handleFileUpload(input) {
+  const file = input.files[0];
+  if (file) processExcelFile(file);
+  input.value = '';
+}
+
+function processExcelFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      let rows = [];
+      if (file.name.endsWith('.csv')) {
+        const text = new TextDecoder().decode(e.target.result);
+        const lines = text.trim().split('\n');
+        const headers = lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+        rows = lines.slice(1).map(line=>{
+          const vals = line.split(',').map(v=>v.trim().replace(/"/g,''));
+          const obj={};
+          headers.forEach((h,i)=>obj[h]=vals[i]||'');
+          return obj;
+        }).filter(r=>Object.values(r).some(v=>v));
+      } else {
+        const wb = XLSX.read(e.target.result, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+      }
+      if (!rows.length) { showToast(T.toast_import_err,'error'); return; }
+      importData = rows;
+      showImportPreview(rows);
+    } catch(err) {
+      showToast(T.toast_import_err+': '+err.message,'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showImportPreview(rows) {
+  const preview = document.getElementById('importPreview');
+  const head = document.getElementById('importPreviewHead');
+  const body = document.getElementById('importPreviewBody');
+  const count = document.getElementById('importRowCount');
+  if (!preview||!head||!body) return;
+  const cols = Object.keys(rows[0]);
+  head.innerHTML = '<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  body.innerHTML = rows.slice(0,20).map(r=>'<tr>'+cols.map(c=>`<td style="font-size:12px;">${r[c]||'—'}</td>`).join('')+'</tr>').join('');
+  if(count) count.textContent = `${rows.length} ${currentLang==='ar'?'صف':'rows'} ${rows.length>20?'('+currentLang==='ar'?'معروض':'showing'+' 20)':''}`;
+  preview.style.display = 'block';
+}
+
+function confirmImport() {
+  if (!importData.length) return;
+  const today = todayStr();
+  if (importType === 'sales') {
+    const sal = getData('sal');
+    let imported = 0;
+    importData.forEach(row => {
+      const product = row.product || row.Product || row['المنتج'] || '';
+      const qty = parseInt(row.qty || row.Qty || row['الكمية'] || 0);
+      const unitPrice = parseFloat(row.unitPrice || row.price || row['السعر'] || 0);
+      if (!product || !qty || !unitPrice) return;
+      sal.push({
+        id: Date.now()+imported, product, qty, unitPrice, total: qty*unitPrice,
+        pay: row.pay || row['الدفع'] || 'كاش',
+        note: row.note || row['ملاحظة'] || '',
+        date: row.date || today, ts: Date.now()+imported
+      });
+      imported++;
+    });
+    setData('sal', sal);
+    document.getElementById('importPreview').style.display = 'none';
+    showToast(`${T.toast_imported} ${imported} ${T.toast_import_rows}`);
+    importData = [];
+  } else {
+    const inv = getData('inv');
+    let imported = 0;
+    importData.forEach(row => {
+      const name = row.name || row.Name || row['الاسم'] || '';
+      const qty = parseInt(row.qty || row.Qty || row['الكمية'] || 0);
+      const price = parseFloat(row.price || row.Price || row['السعر'] || 0);
+      if (!name) return;
+      const existing = inv.find(p => p.name === name);
+      if (existing) { existing.qty += qty; existing.price = price || existing.price; }
+      else inv.push({id:Date.now()+imported, name, qty, cost:parseFloat(row.cost||0), price, min:parseInt(row.min||5), cat:row.cat||'أخرى'});
+      imported++;
+    });
+    setData('inv', inv);
+    document.getElementById('importPreview').style.display = 'none';
+    showToast(`${T.toast_imported} ${imported} ${T.toast_import_rows}`);
+    importData = [];
+  }
+}
+
+// ========== REPORTS ==========
+function renderReports() {
+  updateReportPreview();
+  const qr = document.getElementById('quickReports');
+  if (!qr) return;
+  const quickItems = [
+    {icon:'💰', title:currentLang==='ar'?'مبيعات اليوم':"Today's Sales", desc:currentLang==='ar'?'CSV - فواتير اليوم':'CSV - Today invoices', fn:()=>downloadQuick('sales','today','csv')},
+    {icon:'📅', title:currentLang==='ar'?'حضور اليوم':"Today's Attendance", desc:currentLang==='ar'?'CSV - سجل الحضور':'CSV - Attendance log', fn:()=>downloadQuick('attendance','today','csv')},
+    {icon:'📦', title:currentLang==='ar'?'حالة المخزون':'Inventory Status', desc:currentLang==='ar'?'CSV - كل الأصناف':'CSV - All items', fn:()=>downloadQuick('inventory','all','csv')},
+    {icon:'📈', title:currentLang==='ar'?'تقرير شهري':'Monthly Report', desc:currentLang==='ar'?'CSV - مبيعات الشهر':'CSV - Monthly sales', fn:()=>downloadQuick('sales','month','csv')},
+    {icon:'🖨️', title:currentLang==='ar'?'طباعة المبيعات':'Print Sales', desc:currentLang==='ar'?'HTML - قابل للطباعة':'HTML - Printable', fn:()=>downloadQuick('sales','today','html')},
+    {icon:'⚠️', title:currentLang==='ar'?'مخزون منخفض':'Low Stock Alert', desc:currentLang==='ar'?'CSV - أصناف قاربت النفاد':'CSV - Low stock items', fn:()=>downloadLowStock()},
+  ];
+  qr.innerHTML = quickItems.map((item,i)=>`
+    <div class="export-card" onclick="window._qr[${i}]()">
+      <div class="ec-icon">${item.icon}</div>
+      <div class="ec-title">${item.title}</div>
+      <div class="ec-desc">${item.desc}</div>
+    </div>`).join('');
+  window._qr = quickItems.map(x=>x.fn);
+}
+
+function updateReportPreview() {
+  const type = document.getElementById('reportType')?.value || 'sales';
+  const period = document.getElementById('reportPeriod')?.value || 'month';
+  const preview = document.getElementById('reportPreview');
+  if (!preview) return;
+  const sal=getData('sal'), att=getData('att'), inv=getData('inv'), emp=getData('emp');
+  const today=todayStr(), now=Date.now(), DAY=86400000;
+  let cutoff=0;
+  if(period==='today') cutoff=new Date().setHours(0,0,0,0);
+  else if(period==='week') cutoff=now-7*DAY;
+  else if(period==='month') cutoff=now-30*DAY;
+  const fSal = sal.filter(s=>!cutoff||s.ts>=cutoff);
+  const fAtt = att.filter(a=>!cutoff||(a.date===today&&period==='today')||(!cutoff));
+  if (type==='sales') {
+    const rev=fSal.reduce((s,x)=>s+x.total,0);
+    preview.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;"><span>${T.stat_invoices}</span><strong>${fSal.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.th_rev}</span><strong style="color:var(--green)">${fmtNum(rev)} ${T.currency}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.avg_inv}</span><strong>${fmtNum(fSal.length?Math.round(rev/fSal.length):0)}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${currentLang==='ar'?'المنتجات المختلفة':'Unique Products'}</span><strong>${new Set(fSal.map(s=>s.product)).size}</strong></div>
+    </div>`;
+  } else if (type==='attendance') {
+    const todayAtt=att.filter(a=>a.date===today);
+    preview.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;"><span>${T.th_emp}</span><strong>${emp.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.present_lbl}</span><strong style="color:var(--green)">${todayAtt.filter(a=>a.checkIn).length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.absent_lbl}</span><strong style="color:var(--red)">${emp.length-todayAtt.filter(a=>a.checkIn).length}</strong></div>
+    </div>`;
+  } else if (type==='inventory') {
+    const low=inv.filter(p=>p.qty<=p.min);
+    preview.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;"><span>${currentLang==='ar'?'إجمالي الأصناف':'Total Items'}</span><strong>${inv.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.avail_lbl}</span><strong style="color:var(--green)">${inv.filter(p=>p.qty>p.min).length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.out_lbl}/${T.near_lbl}</span><strong style="color:var(--red)">${low.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.stat_stockval}</span><strong>${fmtNum(inv.reduce((s,p)=>s+p.qty*p.price,0))} ${T.currency}</strong></div>
+    </div>`;
+  } else {
+    const rev=fSal.reduce((s,x)=>s+x.total,0);
+    preview.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;"><span>${T.stat_sales}</span><strong style="color:var(--green)">${fmtNum(rev)} ${T.currency}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.stat_invoices}</span><strong>${fSal.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.th_emp}</span><strong>${emp.length}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span>${T.stat_lowstock}</span><strong style="color:var(--red)">${inv.filter(p=>p.qty<=p.min).length}</strong></div>
+    </div>`;
+  }
+}
+
+function downloadReport() {
+  const type=document.getElementById('reportType')?.value||'sales';
+  const period=document.getElementById('reportPeriod')?.value||'month';
+  const format=document.getElementById('reportFormat')?.value||'csv';
+  downloadQuick(type,period,format);
+}
+
+function downloadQuick(type,period,format) {
+  const sal=getData('sal'), att=getData('att'), inv=getData('inv'), emp=getData('emp');
+  const today=todayStr(), now=Date.now(), DAY=86400000;
+  let cutoff=0;
+  if(period==='today') cutoff=new Date().setHours(0,0,0,0);
+  else if(period==='week') cutoff=now-7*DAY;
+  else if(period==='month') cutoff=now-30*DAY;
+
+  let rows=[], headers=[], filename='';
+  if(type==='sales'){
+    const fSal=sal.filter(s=>!cutoff||s.ts>=cutoff);
+    headers=[T.th_date,T.th_prod,T.th_qty,T.th_unit,T.th_total,T.pay_method,T.note];
+    rows=fSal.sort((a,b)=>b.ts-a.ts).map(s=>[s.date,s.product,s.qty,s.unitPrice,s.total,s.pay,s.note||'']);
+    filename=`sales_${period}`;
+  } else if(type==='attendance'){
+    const todayAtt=att.filter(a=>a.date===today);
+    headers=[T.th_emp,T.th_in,T.th_out,T.th_status,T.th_date];
+    rows=emp.map(e=>{const rec=todayAtt.find(a=>a.empId===e.id)||{};return[e.name,rec.checkIn||'',rec.checkOut||'',rec.checkIn?(rec.checkOut?T.complete_lbl:T.present_lbl):T.absent_lbl,today];});
+    filename='attendance_'+today.replace(/\//g,'-');
+  } else if(type==='inventory'){
+    headers=[T.th_prod,T.th_cat,T.th_qty,T.th_cost,T.th_price,T.th_status];
+    rows=inv.map(p=>[p.name,p.cat,p.qty,p.cost,p.price,p.qty===0?T.out_lbl:p.qty<=p.min?T.near_lbl:T.avail_lbl]);
+    filename='inventory';
+  } else {
+    // summary
+    const fSal=sal.filter(s=>!cutoff||s.ts>=cutoff);
+    const rev=fSal.reduce((s,x)=>s+x.total,0);
+    const todayAtt=att.filter(a=>a.date===today);
+    headers=[currentLang==='ar'?'البيان':'Item',currentLang==='ar'?'القيمة':'Value'];
+    rows=[[T.stat_sales,`${fmtNum(rev)} ${T.currency}`],[T.stat_invoices,fSal.length],[T.th_emp,emp.length],[T.present_lbl,todayAtt.filter(a=>a.checkIn).length],[T.stat_lowstock,inv.filter(p=>p.qty<=p.min).length],[T.stat_stockval,`${fmtNum(inv.reduce((s,p)=>s+p.qty*p.price,0))} ${T.currency}`]];
+    filename='summary_'+period;
+  }
+
+  if(format==='csv'){
+    const csvContent=[headers,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+    const blob=new Blob(['\uFEFF'+csvContent],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url; a.download=`${filename}.csv`; a.click(); URL.revokeObjectURL(url);
+    showToast(`⬇️ ${filename}.csv`);
+  } else {
+    const html=`<!DOCTYPE html><html dir="${currentLang==='ar'?'rtl':'ltr'}" lang="${currentLang}"><head><meta charset="UTF-8"><title>${filename}</title>
+      <style>body{font-family:Cairo,sans-serif;padding:20px;direction:${currentLang==='ar'?'rtl':'ltr'}}
+      table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ddd;padding:8px 12px;text-align:right}
+      th{background:#f5f5f5;font-weight:700}h1{margin-bottom:5px}p{color:#666;font-size:13px}
+      @media print{body{padding:0}}</style></head><body>
+      <h1>${filename}</h1><p>${currentLang==='ar'?'تاريخ التقرير:':'Report Date:'} ${new Date().toLocaleDateString()}</p>
+      <table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <script>window.print();<\/script></body></html>`;
+    const blob=new Blob([html],{type:'text/html'}); const url=URL.createObjectURL(blob);
+    window.open(url,'_blank'); setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+}
+
+function downloadLowStock() {
+  const inv=getData('inv');
+  const low=inv.filter(p=>p.qty<=p.min);
+  const headers=[T.th_prod,T.th_cat,T.th_qty,currentLang==='ar'?'حد التنبيه':'Min Alert',T.th_status];
+  const rows=low.map(p=>[p.name,p.cat,p.qty,p.min,p.qty===0?T.out_lbl:T.near_lbl]);
+  const csvContent=[headers,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csvContent],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download='low_stock.csv'; a.click(); URL.revokeObjectURL(url);
+  showToast(`⬇️ low_stock.csv`);
+}
+
+// ========== INIT ==========
+function initApp() {
+  updateClock();
+  applyTranslations();
+  renderDashboard();
+  showPage('dashboard');
+}
+
+// Block autocomplete
+const pwdField=document.getElementById('passwordInput');
+if(pwdField){
+  pwdField.setAttribute('autocomplete','new-password');
+  pwdField.setAttribute('readonly',true);
+  pwdField.addEventListener('focus',()=>pwdField.removeAttribute('readonly'),{once:true});
+}
+
+// Stop live interval when navigating away
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    const pg = el.id?.replace('nav-','');
+    if (pg !== 'livemonitor') { clearInterval(liveInterval); liveInterval=null; }
+  });
+});
+</script>
+</body>
+</html>
